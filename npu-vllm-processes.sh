@@ -87,7 +87,7 @@ for row in "${rows[@]}"; do
         [[ -z "$config_dir" ]] || cwd="$config_dir [容器配置]"
     fi
     printf '%-4s %-4s %-9s %-12s %-24s %-34s %-9s %-10s %s\n' \
-        "$npu" "$chip" "$pid" "${elapsed:--}" "$name" "$cwd" "$memory" "$aicore" "${args:-$reported_name}"
+        "$npu" "$chip" "$pid" "${elapsed:--}" "$name" "$cwd" "$memory" "$aicore" "${reported_name:-$comm}"
     count=$((count + 1))
     matched_pids[$pid]=1
 done
