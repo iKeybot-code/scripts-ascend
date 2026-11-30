@@ -47,7 +47,7 @@ if (( ${#rows[@]} == 0 )); then
     exit 0
 fi
 
-declare -A container_name=() container_dir=() matched_pids=()
+declare -A container_name=() container_dir=() matched_pids=() npu_aicore=()
 count=0
 unreadable=0
 headers=(NPU CHIP PID ELAPSED CONTAINER CWD_OR_CONFIG MEM_MB AICORE ProcessName)
@@ -58,6 +58,25 @@ for row in "${rows[@]}"; do
     read -r elapsed comm args <<< "$details"
     names="${reported_name,,} ${comm,,} ${args,,}"
     [[ "$names" == *vllm* ]] || continue
+    if [[ "$chip" == N/A ]]; then
+        if [[ ! ${npu_aicore[$npu]+present} ]]; then
+            if usage=$(LC_ALL=C npu-smi info -t usages -i "$npu" 2>/dev/null); then
+                rate=$(awk -F: '
+                    $1 ~ /^[[:space:]]*Aicore Usage Rate\(%\)[[:space:]]*$/ {
+                        gsub(/[[:space:]]/, "", $2)
+                        if ($2 ~ /^[0-9]+(\.[0-9]+)?$/ && $2 + 0 <= 100) {
+                            print $2 "%"
+                        }
+                        exit
+                    }
+                ' <<< "$usage")
+            else
+                rate=''
+            fi
+            npu_aicore[$npu]=${rate:-N/A}
+        fi
+        aicore=${npu_aicore[$npu]}
+    fi
     name='host'
     config_dir=''
     if [[ -r "/proc/$pid/cgroup" ]]; then
