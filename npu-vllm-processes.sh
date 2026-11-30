@@ -34,10 +34,11 @@ mapfile -t rows < <(printf '%s\n' "$info" | awk -F '|' '
     table && NF >= 5 {
         chip = trim($2)
         pid = trim($3)
-        if (chip ~ /^[0-9]+[[:space:]]+[0-9]+$/ && pid ~ /^[0-9]+$/ && pid > 0) {
-            split(chip, parts, /[[:space:]]+/)
-            key = parts[1] SUBSEP parts[2]
-            print parts[1] "\t" parts[2] "\t" pid "\t" trim($4) "\t" trim($5) "\t" (key in core ? core[key] : "N/A")
+        if (chip ~ /^[0-9]+([[:space:]]+[0-9]+)?$/ && pid ~ /^[0-9]+$/ && pid > 0) {
+            count = split(chip, parts, /[[:space:]]+/)
+            chip_id = (count == 2 ? parts[2] : "N/A")
+            key = parts[1] SUBSEP chip_id
+            print parts[1] "\t" chip_id "\t" pid "\t" trim($4) "\t" trim($5) "\t" (key in core ? core[key] : "N/A")
         }
     }
 ')
