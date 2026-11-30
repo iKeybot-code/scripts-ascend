@@ -50,7 +50,7 @@ fi
 declare -A container_name=() container_dir=() matched_pids=()
 count=0
 unreadable=0
-printf '%-4s %-4s %-9s %-12s %-24s %-34s %-9s %-10s %s\n' NPU CHIP PID ELAPSED CONTAINER CWD_OR_CONFIG MEM_MB AICORE COMMAND
+printf '%-4s %-4s %-9s %-12s %-24s %-34s %-9s %-10s %s\n' NPU CHIP PID ELAPSED CONTAINER CWD_OR_CONFIG MEM_MB AICORE ProcessName
 for row in "${rows[@]}"; do
     IFS=$'\t' read -r npu chip pid reported_name memory aicore <<< "$row"
     details=$(ps -ww -p "$pid" -o etime=,comm=,args= 2>/dev/null || true)
