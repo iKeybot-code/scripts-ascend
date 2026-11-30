@@ -50,7 +50,8 @@ fi
 declare -A container_name=() container_dir=() matched_pids=()
 count=0
 unreadable=0
-printf '%-4s %-4s %-9s %-12s %-24s %-34s %-9s %-10s %s\n' NPU CHIP PID ELAPSED CONTAINER CWD_OR_CONFIG MEM_MB AICORE ProcessName
+headers=(NPU CHIP PID ELAPSED CONTAINER CWD_OR_CONFIG MEM_MB AICORE ProcessName)
+cells=("${headers[@]}")
 for row in "${rows[@]}"; do
     IFS=$'\t' read -r npu chip pid reported_name memory aicore <<< "$row"
     details=$(ps -ww -p "$pid" -o etime=,comm=,args= 2>/dev/null || true)
@@ -86,10 +87,29 @@ for row in "${rows[@]}"; do
         cwd='不可读'
         [[ -z "$config_dir" ]] || cwd="$config_dir [容器配置]"
     fi
-    printf '%-4s %-4s %-9s %-12s %-24s %-34s %-9s %-10s %s\n' \
-        "$npu" "$chip" "$pid" "${elapsed:--}" "$name" "$cwd" "$memory" "$aicore" "${reported_name:-$comm}"
+    cells+=("$npu" "$chip" "$pid" "${elapsed:--}" "$name" "$cwd" "$memory" "$aicore" "${reported_name:-$comm}")
     count=$((count + 1))
     matched_pids[$pid]=1
+done
+column_count=${#headers[@]}
+widths=()
+display_widths=()
+for ((i = 0; i < ${#cells[@]}; i++)); do
+    column=$((i % column_count))
+    cell=${cells[i]}
+    width=$(printf '%s\n' "$cell" | wc -L)
+    display_widths[i]=$width
+    if (( width > ${widths[column]:-0} )); then
+        widths[column]=$width
+    fi
+done
+for ((i = 0; i < ${#cells[@]}; i++)); do
+    column=$((i % column_count))
+    if (( column == column_count - 1 )); then
+        printf '%s\n' "${cells[i]}"
+    else
+        printf '%s%*s' "${cells[i]}" "$((widths[column] - display_widths[i] + 2))" ''
+    fi
 done
 if (( count == 0 )); then
     printf 'NPU 进程表有 %d 条记录，未匹配到 vLLM。\n' "${#rows[@]}"
